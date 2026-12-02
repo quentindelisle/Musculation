@@ -6,7 +6,7 @@
    ===================================================================== */
 'use strict';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 const ROOT_KEY = 'neps_muscu_v1';
 const QR_CHUNK = 440;           // caractères base45 par QR
 
@@ -630,7 +630,7 @@ function render(){
   let v = UI.view; const m = $('#main');
   if (!ROOT.role) { setTop('Musculation · CA5', 'Choix du rôle de la tablette'); m.innerHTML = viewRole(); return; }
   const prof = isProfRole();
-  if (!prof && !['home','saisie','entry','send','receive','suivi','suiviDetail'].includes(v)) v = UI.view = 'home';
+  if (!prof && !['home','saisie','entry','send','receive','suivi','suiviDetail','charges'].includes(v)) v = UI.view = 'home';
   if (prof && !UI.profUnlocked && v !== 'home') v = UI.view = 'home';
   if (prof && UI.profUnlocked && v === 'home') { v = UI.view = 'prof'; UI.profTab = 'menu'; }
   const homeBtn = `<button class="btn small" data-action="go" data-view="home">⌂ Accueil</button>`;
@@ -638,6 +638,7 @@ function render(){
   if (v === 'home') { setTop('Musculation · CA5', prof ? 'Tablette enseignant' : 'Tablette élève'); m.innerHTML = prof ? viewHomeProfLocked() : viewHomeEleve(); }
   else if (v === 'saisie') { setTop('Séance · Leçon ' + curLesson(), lessonTitle(curLesson()), prof ? menuBtn : homeBtn); m.innerHTML = (prof ? sectHeader('jour') : '') + viewSaisie(); }
   else if (v === 'entry') { setTop(nameOf(UI.sid), lessonLabel(curLesson()), `<button class="btn small" data-action="go" data-view="saisie">▦ Élèves</button>`); m.innerHTML = viewEntry(); bindEntry(); }
+  else if (v === 'charges') { setTop('Charges du jour', lessonLabel(curLesson()), prof ? menuBtn : homeBtn); m.innerHTML = viewCharges(); }
   else if (v === 'suivi') { setTop('Suivi des élèves', 'Choisir un élève', prof ? menuBtn : homeBtn); m.innerHTML = (prof ? sectHeader('bilans') : '') + viewSuiviTiles(); }
   else if (v === 'suiviDetail') { setTop('Suivi · ' + nameOf(UI.sid), '', `<button class="btn small" data-action="go" data-view="suivi">▦ Élèves</button>`); m.innerHTML = viewSuiviDetail(UI.sid); }
   else if (v === 'prof') { setTop('Espace enseignant', lessonLabel(curLesson()), `<button class="btn small" data-action="toEleve" title="Passer en espace élève">🧒</button>`); m.innerHTML = viewProf(); afterProf(); }
@@ -676,6 +677,7 @@ function viewHomeEleve(){
       <button class="home-btn scan" data-action="go" data-view="receive"><span class="ico">📷</span>Scanner la leçon</button>
       <button class="home-btn saisie" data-action="goSaisie" ${has ? '' : 'disabled'}><span class="ico">✍️</span>Observer / saisir</button>
       <button class="home-btn stats" data-action="go" data-view="suivi" ${has ? '' : 'disabled'}><span class="ico">📈</span>Mon suivi</button>
+      ${has && chargeLesson(n) ? `<button class="home-btn charges" data-action="go" data-view="charges"><span class="ico">📋</span>Charges du jour</button>` : ''}
       <button class="home-btn send" data-action="go" data-view="send" ${has ? '' : 'disabled'}><span class="ico">📤</span>Envoyer mes saisies</button>
     </div></div>`;
 }
@@ -764,7 +766,7 @@ function viewEntry(){
   if (th === 'hippo') h += `<div class="card strong center"><h2>🦛 Séance Hippopogramme</h2><p style="font-weight:700">Aujourd'hui, la séance se fait avec l'appli <b>Hippopogramme</b>.<br>À la fin, ton enseignant récupère les résultats en scannant le QR de la tablette Hippopogramme.</p></div>`;
   else {
     if (th === 'coach') h += coachBlock(n, sid, r) + (coachRole(n, sid, r) ? wuBlock(n, sid, r) : '');
-    if (T.mobs && th !== 'coach') h += mobBlock(n, sid, r);
+    if (T.mobs && th !== 'coach') h += mobBlock(n, sid, r) + chargeCard(n, sid);
     if (th === 'evi') h += `<div class="advice info">📝 <b>Évaluation intermédiaire</b> : ton enseignant t'observe et te note sur ${lessonPils(n).length > 1 ? 'les piliers' : 'le pilier'} du jour. L'observateur saisit tes séries comme d'habitude.</div>`;
     if (th === 'evf') h += `<div class="advice info">🏆 <b>Évaluation finale</b> : réalise ton projet <b>exactement</b> comme tu l'as écrit. L'observateur te juge sur les critères ci-dessous.</div>`;
     h += pilReminder(n);
@@ -1272,7 +1274,7 @@ function openProf(){
 }
 const PSECT = {
   prep:   { ico:'🛠', t:'Préparer la structure de la séquence', tabs:[['classes','👥 Classe & élèves'],['groupes','🎽 Groupes'],['cycle','📅 Structure des leçons'],['piliers','🏛 Piliers & observables'],['mobiles','🎯 Mobiles'],['machines','🏋️ Machines de la salle'],['roles','🎭 Rôles Coach d\'un jour']] },
-  jour:   { ico:'🧰', t:'Ma leçon', tabs:[['hub','🧰 Outils'],['lecon','✏️ Modifier la leçon'],['appel','✅ Appel'],['qr','📲 QR codes'],['bilanI','⏱ Bilan intermédiaire'],['fin','🏁 Bilan final'],['tirage','🎲 Coach : tirage'],['evalJ','📝 Évaluer'],['saisieP','✍️ Saisie (dépannage)']] },
+  jour:   { ico:'🧰', t:'Ma leçon', tabs:[['hub','🧰 Outils'],['lecon','✏️ Modifier la leçon'],['appel','✅ Appel'],['qr','📲 QR codes'],['charges','📋 Charges'],['bilanI','⏱ Bilan intermédiaire'],['fin','🏁 Bilan final'],['tirage','🎲 Coach : tirage'],['evalJ','📝 Évaluer'],['saisieP','✍️ Saisie (dépannage)']] },
   bilans: { ico:'📊', t:'Suivi et bilans', tabs:[['suiviP','👤 Suivi élève'],['maxes','🏋️ Max de la classe'],['bilanL','🔎 Bilan par leçon'],['evals','📝 Notes des évaluations'],['coachB','🎭 Coach d\'un jour'],['export','📁 Export & sauvegarde']] } };
 const PREDIR = { saisieP:'saisie', suiviP:'suivi' };
 function sectOf(tab){ if (tab === 'recup' || tab === 'hs') return 'jour'; return Object.keys(PSECT).find(k => PSECT[k].tabs.some(t => t[0] === tab)) || null; }
@@ -1290,7 +1292,7 @@ function sectHeader(sec){
       ${lessonButtons(cur, 'setCurrent')}
       <div class="muted" style="font-weight:800;margin-top:4px">${lessonPils(cur).length ? lessonPils(cur).map(p => p.ico + ' ' + esc(p.n)).join(' · ') + ' · ' : ''}🏋️ ${L.ex.length ? L.ex.length + ' exercice(s) choisi(s)' : 'exercices au libre choix'}</div>
       ${L.done ? `<div class="advice lockinfo">🔒 Leçon terminée : vous pouvez tout consulter, mais elle ne bouge plus. <button class="btn small ghost" data-action="reopen" data-n="${cur}">🔓 Rouvrir</button></div>` : ''}</div>
-    ${UI.profTab !== 'hub' ? subTabs(P.tabs.filter(([k]) => k !== 'tirage' || thOf(cur) === 'coach').filter(([k]) => k !== 'evalJ' || ['evi','evf','coach'].includes(thOf(cur)))) : ''}`;
+    ${UI.profTab !== 'hub' ? subTabs(P.tabs.filter(([k]) => k !== 'tirage' || thOf(cur) === 'coach').filter(([k]) => k !== 'charges' || chargeLesson(cur)).filter(([k]) => k !== 'evalJ' || ['evi','evf','coach'].includes(thOf(cur)))) : ''}`;
   }
   return `<div class="btn-row" style="margin-bottom:10px"><button class="btn small" data-action="profTab" data-tab="menu">← Menu enseignant</button></div>
     <div class="card strong compact"><h2>${P.ico} ${P.t}</h2>${classPicker()}</div>
@@ -1302,7 +1304,7 @@ function viewProf(){
   if (t === 'menu' || PREDIR[t]) { UI.profTab = 'menu'; return profMenu(); }
   const sec = sectOf(t); if (!sec) { UI.profTab = 'menu'; return profMenu(); }
   const B = { classes: () => profClasses() + profEleves(), groupes: profGroupes, cycle: profCycle, piliers: profPiliers, mobiles: profMobiles, machines: profMachines, roles: profRoles,
-    hub: profHub, lecon: profLecon, fin: profFin, appel: profAppel, hs: profHS, tirage: profTirage, evalJ: () => profEvals(curLesson()), qr: profSeanceQR, bilanI: profBilanI,
+    hub: profHub, lecon: profLecon, fin: profFin, appel: profAppel, hs: profHS, tirage: profTirage, evalJ: () => profEvals(curLesson()), qr: profSeanceQR, bilanI: profBilanI, charges: profCharges,
     maxes: profMaxes, bilanL: () => profBilanL(), evals: () => profEvals(), coachB: profCoachB, export: () => profExport() + profTransfert() };
   return sectHeader(sec) + (B[t] ? B[t]() : '');
 }
@@ -1323,6 +1325,76 @@ function profMenu(){
     ${appQRCard()}`;
 }
 /* 🧰 les outils de la leçon choisie */
+/* =====================================================================
+   📋 Tableau des charges : max de chaque élève × % du mobile (sans reprendre de max)
+   ===================================================================== */
+const chargeLesson = n => !!THEMES[thOf(n)]?.mobs;
+const CH_BASES = { vol:'💎 Volume', pui:'⚡ Puissance', ton:'🌿 Tonification', aff:'🔥 Affinement' };
+const baseOfMob = k => k === 'p66' || k === 'p64' ? 'pui' : k;
+function chBases(n){ return [...new Set(THEMES[thOf(n)].mobs.map(baseOfMob))]; }
+function chBase(n, sid){
+  const B = chBases(n); if (B.length === 1) return B[0];
+  const m = sid ? mobOf(n, sid) : null; if (m && UI.chAuto !== false) return baseOfMob(m);
+  return B.includes(UI.chBase) ? UI.chBase : B[0];
+}
+/* colonnes : volume = pas en forme / en forme · puissance = 6×6 / 6×4 */
+function chVariants(n, base){
+  if (base === 'vol') { const M = mobP(n, 'vol'); return [{ mob:'vol', pct:M.pctLow || M.pct, lab:`${M.pctLow || M.pct} % · pas en forme`, sh:`${M.pctLow || M.pct} %` }, ...(M.pctLow ? [{ mob:'vol', pct:M.pct, lab:`${M.pct} % · en forme`, sh:`${M.pct} %` }] : [])]; }
+  if (base === 'pui') return ['p66','p64'].map(k => { const M = mobP(n, k); return { mob:k, pct:M.pct, lab:`${M.s} × ${M.r} · ${M.pct} %`, sh:`${M.s}×${M.r}` }; });
+  const M = mobP(n, base); return [{ mob:base, pct:M.pct, lab:`${M.s} × ${M.r} · ${M.pct} %`, sh:`${M.pct} %` }];
+}
+const chVal = (mid, mx, pct) => mx == null ? null : isPdc(mid) ? Math.max(1, Math.round(mx * pct / 100)) : r05(mx * pct / 100);
+const chTxt = (mid, v) => v == null ? '—' : isPdc(mid) ? `${v}` : String(v).replace('.', ',');
+const chUnit = mid => isPdc(mid) ? 'rép.' : 'kg';
+/* machines du tableau : exercices choisis pour la leçon, sinon toutes celles où un élève a un max */
+function chMachines(n, sids){
+  const L = lesson(n);
+  if (L.ex.length) return L.ex.map(machine).filter(m => m && m.k !== 'cardio');
+  return MACHINES.filter(m => m.k !== 'cardio' && !ROOT.mOff.includes(m.id) && sids.some(sid => maxVal(sid, m.id, n) != null));
+}
+function chBaseChips(n, base){
+  const B = chBases(n); if (B.length < 2) return '';
+  return `<div class="ch-bases">${B.map(b => `<button class="pchip sm ${b === base ? 'on' : ''}" data-action="chBase" data-b="${b}">${CH_BASES[b]}</button>`).join('')}</div>`;
+}
+/* tableau de la classe (prof, et élèves sur la tablette) */
+function chargeTable(n, list){
+  const base = chBase(n), V = chVariants(n, base), sids = list.map(s => s.id), ms = chMachines(n, sids), L = lesson(n);
+  const head = `<div class="ch-legend">${chBaseChips(n, base)}<span class="muted" style="font-weight:800">${V.map((v, i) => `${i ? ' / ' : ''}<b>${esc(v.lab)}</b>`).join('')}${V.length > 1 ? ' : les valeurs sont dans cet ordre' : ''} · charge = max × % (arrondie à 0,5 kg) · poids de corps : répétitions arrondies</span></div>`;
+  if (!ms.length) return head + `<div class="advice info">Aucun max enregistré${L.ex.length ? ' pour les exercices de la leçon' : ''} : le tableau se remplira après une prise de max.</div>`;
+  return head + `<div class="pj-table-wrap"><table class="pj-table ch-table"><tr><th>Élève</th>${ms.map(m => `<th class="c">${mImg(m, 'm-mini')}<div>${esc(m.n)}</div><small>${chUnit(m.id)}</small></th>`).join('')}</tr>
+    ${list.map(s => `<tr><td><b>${esc(nameOf(s.id))}</b>${attOf(n, s.id) === 'inap' ? ' <span title="inaptitude partielle">🩹</span>' : ''}</td>${ms.map(m => { const mx = maxVal(s.id, m.id, n), b = blockOf(n, s.id, m.id);
+      if (mx == null) return `<td class="c muted">${b ? '🚫' : '—'}</td>`;
+      return `<td class="c ${b ? 'ch-blk' : ''}" title="${b ? esc(b) : ''}"><b class="ch-v">${V.map(v => chTxt(m.id, chVal(m.id, mx, v.pct))).join('<i> / </i>')}</b><small>max ${chTxt(m.id, isPdc(m.id) ? mx : r05(mx))}</small></td>`; }).join('')}</tr>`).join('')}</table></div>`;
+}
+/* fiche d'un élève : ses charges du jour */
+function chargeCard(n, sid){
+  if (!chargeLesson(n)) return '';
+  const base = chBase(n, sid), V = chVariants(n, base), L = lesson(n), mob = mobOf(n, sid);
+  const on = v => base === 'vol' ? mob === 'vol' && v.pct === (enForme(n, sid) ? mobP(n, 'vol').pct : (mobP(n, 'vol').pctLow || mobP(n, 'vol').pct)) : v.mob === mob;
+  const ms = (L.ex.length ? L.ex.map(machine) : MACHINES.filter(m => maxVal(sid, m.id, n) != null)).filter(m => m && m.k !== 'cardio' && !ROOT.mOff.includes(m.id));
+  const rows = ms.map(m => { const mx = maxVal(sid, m.id, n), b = blockOf(n, sid, m.id);
+    return `<tr class="${b ? 'ch-blk' : ''}"><td>${mImg(m, 'm-mini')} <b>${esc(m.n)}</b>${b ? ` <small class="muted">🚫 ${esc(b)}</small>` : ''}</td><td class="c">${mx == null ? '<span class="muted">pas de max</span>' : fmtMax(m.id, isPdc(m.id) ? mx : r05(mx))}</td>
+      ${V.map(v => `<td class="c ${V.length > 1 && on(v) ? 'ch-on' : ''}"><b class="ch-v">${mx == null ? '—' : chTxt(m.id, chVal(m.id, mx, v.pct)) + ' ' + chUnit(m.id)}</b></td>`).join('')}</tr>`; }).join('');
+  return `<details class="card compact ch-card" ${UI.chOpen === false ? '' : 'open'}><summary><b>📋 Mes charges du jour</b> <span class="muted">· ${CH_BASES[base]} · sans reprendre de max</span></summary>
+    ${chBaseChips(n, base)}
+    ${ms.length ? `<table class="simple ch-mine"><tr><th>Exercice</th><th class="c">Mon max</th>${V.map(v => `<th class="c ${V.length > 1 && on(v) ? 'ch-on' : ''}">${V.length > 1 && on(v) ? '👉 ' : ''}${esc(v.lab)}</th>`).join('')}</tr>${rows}</table>`
+      : '<div class="muted" style="font-weight:700">Pas encore de max enregistré : prends un max pour connaître tes charges.</div>'}</details>`;
+}
+/* 📋 prof : tableau de la classe, affichable en plein écran */
+function profCharges(){
+  const n = curLesson();
+  if (!chargeLesson(n)) return `<div class="card">Le tableau des charges sert dans les leçons avec un mobile (pas en Prise de Max, Améliore tes Max ou Hippopogramme).</div>`;
+  const list = sortedStudents().filter(s => present(n, s.id));
+  return `<div class="card strong" id="ch-box"><div class="row"><h2 class="grow" style="margin:0">📋 Charges de la leçon ${n} · ${esc(lessonTitle(n))}</h2><button class="btn small" data-action="chFull">🖥 Plein écran</button></div>
+    ${chargeTable(n, list)}</div>`;
+}
+/* 📋 élève : tableau de la classe sur la tablette */
+function viewCharges(){
+  const n = curLesson();
+  if (!chargeLesson(n)) return `<div class="card strong center">Pas de tableau des charges aujourd'hui (${esc(lessonTitle(n))}).</div>`;
+  const list = sortedStudents().filter(s => present(n, s.id) && passFilter(s));
+  return `<div class="card strong" id="ch-box"><h2>📋 Charges du jour · ${esc(lessonTitle(n))}</h2><div class="muted" style="font-weight:700">Cherche ton prénom : tu sais tout de suite avec quelle charge travailler, sans reprendre de max.</div>${chargeTable(n, list)}</div>`;
+}
 function profHub(){
   const n = curLesson(), L = lesson(n), th = thOf(n), pres = S.students.filter(s => present(n, s.id)).length, abs = S.students.length - pres;
   const got = S.students.filter(s => present(n, s.id) && lessonState(n, s.id).any).length, appelOk = Object.keys(L.att).length || L.started;
@@ -1331,6 +1403,7 @@ function profHub(){
     ${tool('lecon', '✏️', 'Modifier la leçon', `${esc(themeName(th))} · ${L.ex.length ? L.ex.length + ' exercice(s)' : 'exercices au libre choix'}${L.hs.length ? ' · 🚫 ' + L.hs.length + ' HS' : ''}`)}
     ${tool('appel', '✅', 'Faire l\'appel', appelOk ? `${pres} présent(s) · ${abs} absent(s)/dispensé(s)` : 'à faire avant les QR codes')}
     ${tool('qr', '📲', 'Envoyer les QR codes', 'à scanner sur les tablettes élèves')}
+    ${chargeLesson(n) ? tool('charges', '📋', 'Tableau des charges', 'charges de chaque élève dans le mobile · à afficher') : ''}
     ${tool('bilanI', '⏱', 'Bilan intermédiaire de leçon', `${got}/${pres} fiche(s) reçue(s) · scanner les tablettes`)}
     ${tool('fin', '🏁', 'Bilan final de leçon', L.done ? '🔒 terminée le ' + new Date(L.done).toLocaleDateString('fr-FR') : 'récupérer, puis terminer et figer la leçon', L.done ? 'okb' : '')}
     ${th === 'coach' ? tool('tirage', '🎲', 'Coach d\'un jour : tirage', `${Object.keys(L.role).length} rôle(s) tiré(s)`) : ''}
@@ -2626,6 +2699,8 @@ const A = {
     if (['appel','qr'].includes(d.tab)) { const L = lesson(curLesson()); if (!L.done && !L.started) { L.started = now(); save(); } }
     if (PREDIR[d.tab]) { if (d.tab === 'saisieP') UI.filter = null; return go(PREDIR[d.tab]); }
     UI.view = 'prof'; render(); window.scrollTo(0,0); },
+  chBase: d => { UI.chBase = d.b; UI.chAuto = false; rerender(); },
+  chFull: () => { const b = $('#ch-box'); if (!b) return; if (document.fullscreenElement) document.exitFullscreen(); else (b.requestFullscreen || b.webkitRequestFullscreen || (() => {})).call(b); },
   toEleve: () => { ROOT.role = 'eleve'; UI.profUnlocked = false; UI.profTab = 'menu'; save(); go('home'); toast('🧒 Espace élève · retour enseignant : appui long sur le logo'); },
   appQR: () => { const m = modal(`<h2 class="center">📲 Accès à l'application</h2><div class="center"><img src="${appQRImg(12)}" alt="QR" style="width:min(80vw,460px);height:auto"></div>
       <p class="center app-url">${esc(appURL())}</p><div class="btn-row" style="justify-content:center"><button class="btn primary" data-close>Fermer</button></div>`, { wide:true });
@@ -2637,7 +2712,7 @@ const A = {
   switchRole: () => pinPad(() => { ROOT.role = 'prof'; UI.profUnlocked = true; UI.profTab = 'menu'; save(); go('prof'); }, '🔒 Code enseignant · passer en tablette enseignant'),
   goSaisie: () => { UI.filter = null; go('saisie'); },
   pickGroup: d => { UI.filter = d.g === 'all' ? 'all' : d.g ? +d.g : null; go('saisie'); },
-  entry: d => { if (d.sid) { if (S.curObs && S.curObs !== 'x' && S.curObs !== d.sid) { S.pairs = S.pairs || {}; S.pairs[S.curObs] = d.sid; save(); } UI.open = {}; UI.cur = {}; go('entry', { sid: d.sid }); } },
+  entry: d => { if (d.sid) { if (S.curObs && S.curObs !== 'x' && S.curObs !== d.sid) { S.pairs = S.pairs || {}; S.pairs[S.curObs] = d.sid; save(); } UI.open = {}; UI.cur = {}; UI.chAuto = true; go('entry', { sid: d.sid }); } },
   suiviDetail: d => go('suiviDetail', { sid: d.sid }),
   selClass: d => { useClass(d.id); UI.filter = null; save(); render(); },
   addClass: () => { const name = ($('#new-class').value || '').trim(); if (!name) return toast('Nom de la classe ?');

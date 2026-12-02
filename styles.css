@@ -1125,3 +1125,20 @@ button.borg-l.on{color:var(--bf);box-shadow:0 0 0 2px #0A1633;font-weight:900}
 .ex-sum{align-items:center}
 .lp.lk::after{content:'🔒';position:absolute;right:-5px;top:-7px;font-size:12px}
 .lp{position:relative}
+
+/* ===== v1.10 : tableau des charges ===== */
+.ch-legend{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0}
+.ch-bases{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.ch-table td,.ch-table th{padding:4px 6px}
+.ch-table td.c small,.ch-table th small{display:block;font-size:11px;color:var(--grey);font-weight:700}
+.ch-v{font-size:18px;font-weight:900;color:var(--navy);white-space:nowrap}
+.ch-v i{font-style:normal;color:var(--grey);font-weight:700}
+.ch-blk{opacity:.45}
+.ch-mine td,.ch-mine th{padding:4px 8px}
+.ch-mine .m-mini{vertical-align:middle}
+.ch-card summary{cursor:pointer;font-size:17px}
+#ch-box:fullscreen{background:#fff;overflow:auto;padding:20px}
+#ch-box:fullscreen .ch-v{font-size:26px}
+#ch-box:fullscreen .pj-table td,#ch-box:fullscreen .pj-table th{font-size:18px}
+.home-btn.charges{background:#FFF6EC;border-color:var(--orange)}
+.ch-on{background:#FFF1DC}
